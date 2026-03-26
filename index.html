@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Bankroll Manager</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1f2937;
+    --bg4: #374151;
+    --border: #2d3748;
+    --text: #f9fafb;
+    --text2: #9ca3af;
+    --text3: #6b7280;
+    --green: #10b981;
+    --green-dim: #064e3b;
+    --red: #ef4444;
+    --red-dim: #7f1d1d;
+    --gold: #f59e0b;
+    --blue: #3b82f6;
+    --purple: #8b5cf6;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  /* NAV */
+  .top-nav {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.5px; }
+  .nav-logo span { color: var(--green); }
+  .nav-actions { display: flex; gap: 8px; }
+  .btn-icon {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-icon:hover { background: var(--bg4); color: var(--text); }
+
+  /* TABS */
+  .tab-bar {
+    display: flex;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 1;
+    min-width: 80px;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* PAGES */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* BANNERS */
+  .banner {
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .banner-green { background: var(--green-dim); border: 1px solid var(--green); color: var(--green); }
+  .banner-red { background: var(--red-dim); border: 1px solid var(--red); color: var(--red); }
+  .banner-gold { background: #451a03; border: 1px solid var(--gold); color: var(--gold); }
+  .banner-icon { font-size: 1.4rem; }
+  .banner-content { flex: 1; }
+  .banner-title { font-size: 1rem; margin-bottom: 2px; }
+  .banner-sub { font-size: 0.8rem; font-weight: 400; opacity: 0.9; }
+  .btn-banner {
+    background: var(--gold);
+    color: #000;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  /* BANKROLL DISPLAY */
+  .bankroll-main {
+    text-align: center;
+    padding: 24px 16px 16px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .bankroll-label { font-size: 0.75rem; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+  .bankroll-amount {
+    font-size: 3rem;
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1.1;
+    margin: 4px 0;
+  }
+  .bankroll-change {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .bankroll-change.pos { color: var(--green); }
+  .bankroll-change.neg { color: var(--red); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .stat-box {
+    background: var(--bg3);
+    border-radius: 10px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+  .stat-label { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .stat-value { font-size: 1.4rem; font-weight: 800; }
+  .stat-value.pos { color: var(--green); }
+  .stat-value.neg { color: var(--red); }
+  .stat-value.gold { color: var(--gold); }
+
+  /* PROGRESS */
+  .progress-wrap { margin-top: 4px; }
+  .progress-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+  .progress-bar-bg {
+    background: var(--bg3);
+    border-radius: 99px;
+    height: 10px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+  .progress-green { background: linear-gradient(90deg, #059669, #10b981); }
+  .progress-gold { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .progress-red { background: linear-gradient(90deg, #dc2626, #ef4444); }
+
+  /* DAILY GOAL */
+  .daily-goal-section { margin-bottom: 16px; }
+  .goal-number {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: -1px;
+  }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text2);
+    font-weight: 600;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus { border-color: var(--green); }
+  input::placeholder { color: var(--text3); }
+  select option { background: var(--bg3); }
+
+  .odds-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .total-odds-display {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .total-odds-display .num { font-size: 1.6rem; font-weight: 900; color: var(--gold); }
+  .total-odds-display .lbl { font-size: 0.7rem; color: var(--text3); }
+
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff;
+    border: none;
+    padding: 16px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-danger {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+    color: #fff;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* BET HISTORY */
+  .bet-list { display: flex; flex-direction: column; gap: 10px; }
+  .bet-card {
+    border-radius: 10px;
+    padding: 14px;
+    border-left: 4px solid;
+    background: var(--bg3);
+    position: relative;
+  }
+  .bet-card.win { border-left-color: var(--green); }
+  .bet-card.loss { border-left-color: var(--red); }
+  .bet-card.pending { border-left-color: var(--gold); }
+  .bet-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .bet-game { font-weight: 700; font-size: 0.95rem; }
+  .bet-result {
+    font-size: 0.85rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .bet-result.win { background: var(--green-dim); color: var(--green); }
+  .bet-result.loss { background: var(--red-dim); color: var(--red); }
+  .bet-result.pending { background: #451a03; color: var(--gold); }
+  .bet-meta { font-size: 0.78rem; color: var(--text3); margin-bottom: 8px; }
+  .bet-numbers { display: flex; gap: 16px; flex-wrap: wrap; }
+  .bet-num { font-size: 0.82rem; }
+  .bet-num span { color: var(--text2); }
+  .bet-pnl { font-size: 1rem; font-weight: 800; }
+  .bet-pnl.pos { color: var(--green); }
+  .bet-pnl.neg { color: var(--red); }
+  .btn-delete-bet {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 4px;
+    opacity: 0.5;
+  }
+  .btn-delete-bet:hover { opacity: 1; color: var(--red); }
+
+  /* CHECKLIST */
+  .checklist { display: flex; flex-direction: column; gap: 10px; }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--bg3);
+    border-radius: 8px;
+  }
+  .check-item input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    accent-color: var(--green);
+    border-radius: 4px;
+  }
+  .check-item label {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text);
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* LINE SHOPPING */
+  .book-odds-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .book-card {
+    background: var(--bg3);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .book-card.best { border-color: var(--green); }
+  .book-card .book-name { font-size: 0.72rem; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .book-card input { text-align: center; font-size: 1.1rem; font-weight: 700; padding: 8px 4px; }
+  .book-card .best-badge {
+    font-size: 0.7rem;
+    color: var(--green);
+    font-weight: 700;
+    margin-top: 6px;
+    height: 16px;
+  }
+
+  /* STATS */
+  .stats-big-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .big-stat {
+    background: var(--bg3);
+    border-radius: 10px;
+    padding: 16px 12px;
+    text-align: center;
+  }
+  .big-stat .val { font-size: 1.8rem; font-weight: 900; margin-bottom: 2px; }
+  .big-stat .lbl { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* WITHDRAWAL LOG */
+  .withdrawal-item {
+    background: var(--bg3);
+    border-left: 4px solid var(--gold);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .withdrawal-item .w-amount { font-size: 1.2rem; font-weight: 800; color: var(--gold); }
+  .withdrawal-item .w-meta { font-size: 0.78rem; color: var(--text3); margin-top: 4px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 400px;
+    animation: pop 0.2s ease;
+  }
+  @keyframes pop {
+    from { transform: scale(0.92); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 8px; }
+  .modal-body { font-size: 0.9rem; color: var(--text2); margin-bottom: 20px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions button { flex: 1; padding: 14px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; border: none; }
+
+  /* SEGMENT CONTROL */
+  .segment { display: flex; background: var(--bg3); border-radius: 8px; padding: 3px; margin-bottom: 14px; }
+  .seg-btn {
+    flex: 1;
+    padding: 8px;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text3);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .seg-btn.active { background: var(--bg4); color: var(--text); }
+
+  /* STREAK */
+  .streak-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+  .streak-win { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .streak-loss { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--text3);
+  }
+  .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.9rem; }
+
+  /* SETTING ROW */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { font-size: 0.9rem; font-weight: 600; }
+  .setting-sub { font-size: 0.75rem; color: var(--text3); margin-top: 2px; }
+  .setting-row input {
+    width: 120px;
+    text-align: right;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 6px 14px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text2);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .filter-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .inline-flex { display: flex; align-items: center; gap: 8px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+
+  @media (min-width: 600px) {
+    body { max-width: 500px; margin: 0 auto; }
+    .top-nav { border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="top-nav">
+  <div class="nav-logo">ROLL<span>LOCK</span></div>
+  <div class="nav-actions">
+    <button class="btn-icon" onclick="showSettingsModal()">⚙ Settings</button>
+    <button class="btn-icon" id="btn-mark-pending" style="display:none" onclick="markPendingBets()">Mark Results</button>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('dashboard')">Dashboard</div>
+  <div class="tab" onclick="switchTab('logger')">Log Bet</div>
+  <div class="tab" onclick="switchTab('history')">History</div>
+  <div class="tab" onclick="switchTab('stats')">Stats</div>
+  <div class="tab" onclick="switchTab('withdraw')">Withdraw</div>
+</div>
+
+<!-- ======================== DASHBOARD ======================== -->
+<div id="page-dashboard" class="page active">
+  <div id="withdrawal-banner" class="banner banner-gold" style="display:none; margin: 16px 16px 0;">
+    <div class="banner-icon">💰</div>
+    <div class="banner-content">
+      <div class="banner-title">Withdrawal Triggered!</div>
+      <div class="banner-sub" id="withdrawal-banner-sub">Bankroll up 50% — time to lock in profits</div>
+    </div>
+    <button class="btn-banner" onclick="triggerWithdrawal()">Withdraw Now</button>
+  </div>
+  <div id="loss-limit-banner" class="banner banner-red" style="display:none; margin: 16px 16px 0;">
+    <div class="banner-icon">🛑</div>
+    <div class="banner-content">
+      <div class="banner-title" id="loss-limit-title">Daily Loss Limit Hit</div>
+      <div class="banner-sub" id="loss-limit-sub">Stop betting for today.</div>
+    </div>
+  </div>
+
+  <div class="bankroll-main">
+    <div class="bankroll-label">Current Bankroll</div>
+    <div class="bankroll-amount" id="dash-bankroll">$0</div>
+    <div class="bankroll-change" id="dash-bankroll-change">–</div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Total Profit</div>
+        <div class="stat-value pos" id="dash-profit">$0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Withdrawn</div>
+        <div class="stat-value gold" id="dash-withdrawn">$0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Net P&L</div>
+        <div class="stat-value" id="dash-net-pnl">$0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Win Rate</div>
+        <div class="stat-value" id="dash-winrate">0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding: 0 16px;">
+    <!-- DAILY GOAL -->
+    <div class="card">
+      <div class="card-title">Today's Progress</div>
+      <div class="flex-between" style="margin-bottom: 10px;">
+        <div>
+          <div class="goal-number" id="dash-today-pnl">$0</div>
+          <div style="font-size:0.78rem; color:var(--text3);">of $500 daily goal</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.82rem; color:var(--text2);">Today's Bets: <b id="dash-today-bets">0</b></div>
+          <div style="font-size:0.82rem; color:var(--text2); margin-top:4px;">Loss Limit: <b id="dash-loss-limit">$0</b></div>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill progress-green" id="daily-goal-bar" style="width:0%"></div>
+        </div>
+        <div class="progress-label-row" style="margin-top:6px;">
+          <span id="daily-goal-pct">0%</span>
+          <span>Goal: $500</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- WITHDRAWAL PROGRESS -->
+    <div class="card">
+      <div class="card-title">Withdrawal Threshold</div>
+      <div class="progress-wrap">
+        <div class="progress-label-row">
+          <span id="withdraw-progress-label">Progress to +50%</span>
+          <span id="withdraw-pct">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill progress-gold" id="withdraw-bar" style="width:0%"></div>
+        </div>
+        <div class="progress-label-row" style="margin-top:6px;">
+          <span style="color:var(--text3);">Start: <b id="withdraw-start">$0</b></span>
+          <span style="color:var(--text3);">Target: <b id="withdraw-target">$0</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- WEEKLY STOP-LOSS -->
+    <div class="card">
+      <div class="card-title">Weekly Stop-Loss</div>
+      <div class="progress-wrap">
+        <div class="progress-label-row">
+          <span>Weekly Opening: <b id="weekly-open">$0</b></span>
+          <span id="weekly-pct">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill progress-red" id="weekly-loss-bar" style="width:0%"></div>
+        </div>
+        <div class="progress-label-row" style="margin-top:6px;">
+          <span style="color:var(--text3);">Max Weekly Loss: <b id="weekly-limit">$0</b></span>
+          <span style="color:var(--text3);" id="weekly-loss-amount">–$0 lost</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== LOGGER ======================== -->
+<div id="page-logger" class="page">
+  <!-- BET FORM -->
+  <div class="card">
+    <div class="card-title">Log New Bet</div>
+
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="bet-date">
+    </div>
+
+    <div class="form-group">
+      <label>Game / Teams</label>
+      <input type="text" id="bet-game" placeholder="e.g. Lakers vs Warriors, Chiefs ML">
+    </div>
+
+    <div class="form-group">
+      <label>Individual Leg Odds (American)</label>
+      <div class="odds-grid" id="odds-inputs">
+        <input type="number" class="leg-odds" id="odds-1" placeholder="-500" oninput="calcTotalOdds()">
+        <input type="number" class="leg-odds" id="odds-2" placeholder="-500" oninput="calcTotalOdds()">
+        <input type="number" class="leg-odds" id="odds-3" placeholder="-500" oninput="calcTotalOdds()">
+        <input type="number" class="leg-odds" id="odds-4" placeholder="-500" oninput="calcTotalOdds()">
+      </div>
+      <div id="extra-odds-wrap"></div>
+      <div style="margin-top:10px;">
+        <select id="extra-legs-select" onchange="setExtraLegs(this.value)" style="background:var(--bg3); border:1px dashed var(--border); color:var(--text3); border-radius:8px; padding:10px 14px; font-size:0.88rem;">
+          <option value="0">+ Add More Legs</option>
+          <option value="5">5 Legs</option>
+          <option value="6">6 Legs</option>
+          <option value="7">7 Legs</option>
+          <option value="8">8 Legs</option>
+          <option value="9">9 Legs</option>
+          <option value="10">10 Legs</option>
+          <option value="11">11 Legs</option>
+          <option value="12">12 Legs</option>
+          <option value="13">13 Legs</option>
+          <option value="14">14 Legs</option>
+          <option value="15">15 Legs</option>
+          <option value="16">16 Legs</option>
+          <option value="17">17 Legs</option>
+          <option value="18">18 Legs</option>
+          <option value="19">19 Legs</option>
+          <option value="20">20 Legs</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Total Parlay Odds</label>
+      <div class="total-odds-display">
+        <div class="num" id="total-odds-display">—</div>
+        <div class="lbl">Auto-calculated from legs above</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Stake ($)</label>
+      <input type="number" id="bet-stake" placeholder="50" oninput="calcPotentialWin()">
+    </div>
+
+    <div class="form-group">
+      <div style="background:var(--bg3); border-radius:8px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.82rem; color:var(--text3);">Potential Win</span>
+        <span style="font-size:1.3rem; font-weight:800; color:var(--green);" id="potential-win">$0.00</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Result</label>
+      <div class="segment">
+        <div class="seg-btn active" onclick="setResult('pending',this)">Pending</div>
+        <div class="seg-btn" onclick="setResult('win',this)">Win</div>
+        <div class="seg-btn" onclick="setResult('loss',this)">Loss</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="submitBet()">+ Log Bet</button>
+  </div>
+</div>
+
+<!-- ======================== HISTORY ======================== -->
+<div id="page-history" class="page">
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="filterBets('all',this)">All</button>
+    <button class="filter-btn" onclick="filterBets('win',this)">Wins</button>
+    <button class="filter-btn" onclick="filterBets('loss',this)">Losses</button>
+    <button class="filter-btn" onclick="filterBets('pending',this)">Pending</button>
+  </div>
+  <div id="bet-list" class="bet-list"></div>
+</div>
+
+<!-- ======================== STATS ======================== -->
+<div id="page-stats" class="page">
+  <div class="card">
+    <div class="card-title">Performance</div>
+    <div class="stats-big-grid">
+      <div class="big-stat">
+        <div class="val" id="stat-winrate">0%</div>
+        <div class="lbl">Win Rate</div>
+      </div>
+      <div class="big-stat">
+        <div class="val" id="stat-roi">0%</div>
+        <div class="lbl">ROI</div>
+      </div>
+      <div class="big-stat">
+        <div class="val" id="stat-avg-odds">–</div>
+        <div class="lbl">Avg Odds</div>
+      </div>
+      <div class="big-stat">
+        <div class="val" id="stat-total-bets">0</div>
+        <div class="lbl">Total Bets</div>
+      </div>
+      <div class="big-stat">
+        <div class="val pos" id="stat-avg-daily">$0</div>
+        <div class="lbl">Avg Daily P&L</div>
+      </div>
+      <div class="big-stat">
+        <div class="val" id="stat-streak">–</div>
+        <div class="lbl">Current Streak</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Best &amp; Worst</div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Best Day</div>
+        <div class="setting-sub" id="stat-best-day-date">–</div>
+      </div>
+      <div style="font-size:1.1rem; font-weight:800; color:var(--green);" id="stat-best-day">$0</div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Worst Day</div>
+        <div class="setting-sub" id="stat-worst-day-date">–</div>
+      </div>
+      <div style="font-size:1.1rem; font-weight:800; color:var(--red);" id="stat-worst-day">$0</div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Biggest Win</div>
+        <div class="setting-sub" id="stat-biggest-win-game">–</div>
+      </div>
+      <div style="font-size:1.1rem; font-weight:800; color:var(--green);" id="stat-biggest-win">$0</div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Biggest Loss</div>
+        <div class="setting-sub" id="stat-biggest-loss-game">–</div>
+      </div>
+      <div style="font-size:1.1rem; font-weight:800; color:var(--red);" id="stat-biggest-loss">$0</div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== WITHDRAW ======================== -->
+<div id="page-withdraw" class="page">
+  <div class="card">
+    <div class="card-title">Withdraw Rule</div>
+    <div style="font-size:0.88rem; color:var(--text2); line-height:1.6; margin-bottom:12px;">
+      Auto-triggers when bankroll grows <b style="color:var(--gold);">50%</b> from starting point.<br>
+      Suggestion: withdraw <b>half the profit</b>, keep rest as new bankroll base.
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Safely Withdrawn</div>
+        <div class="stat-value gold" id="w-total-withdrawn">$0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Still at Risk</div>
+        <div class="stat-value" id="w-at-risk">$0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Manual Withdrawal</div>
+    <div class="form-group">
+      <label>Amount to Withdraw ($)</label>
+      <input type="number" id="manual-withdraw-amount" placeholder="500">
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input type="text" id="manual-withdraw-note" placeholder="Weekly take">
+    </div>
+    <button class="btn-primary" onclick="manualWithdraw()">Log Withdrawal</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Withdrawal History</div>
+    <div id="withdrawal-log"></div>
+  </div>
+</div>
+
+<!-- ======================== SETTINGS MODAL ======================== -->
+<div class="modal-overlay hidden" id="settings-modal">
+  <div class="modal">
+    <div class="modal-title">Settings</div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Starting Bankroll</div>
+        <div class="setting-sub">Used for withdrawal threshold</div>
+      </div>
+      <input type="number" id="setting-start-bankroll" placeholder="1000" style="width:120px; text-align:right;">
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Daily Profit Target</div>
+      </div>
+      <input type="number" id="setting-daily-goal" placeholder="500" style="width:120px; text-align:right;">
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Daily Loss Limit %</div>
+        <div class="setting-sub">% of current bankroll</div>
+      </div>
+      <input type="number" id="setting-daily-loss-pct" placeholder="30" style="width:120px; text-align:right;">
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Weekly Stop-Loss %</div>
+        <div class="setting-sub">% of weekly opening bankroll</div>
+      </div>
+      <input type="number" id="setting-weekly-loss-pct" placeholder="50" style="width:120px; text-align:right;">
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Withdrawal Threshold %</div>
+        <div class="setting-sub">Triggers when bankroll grows by this %</div>
+      </div>
+      <input type="number" id="setting-withdraw-pct" placeholder="50" style="width:120px; text-align:right;">
+    </div>
+    <div class="divider"></div>
+    <div class="modal-actions" style="flex-direction:column; gap:10px;">
+      <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+      <button class="btn-danger" onclick="confirmReset()">Reset All Data</button>
+      <button class="btn-secondary" onclick="closeSettingsModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay hidden" id="confirm-modal">
+  <div class="modal">
+    <div class="modal-title" id="confirm-title">Are you sure?</div>
+    <div class="modal-body" id="confirm-body">This action cannot be undone.</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+      <button class="btn-danger" id="confirm-ok-btn" onclick="">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- WITHDRAW CONFIRM MODAL -->
+<div class="modal-overlay hidden" id="withdraw-modal">
+  <div class="modal">
+    <div class="modal-title">Confirm Withdrawal</div>
+    <div class="modal-body" id="withdraw-modal-body">–</div>
+    <div class="form-group">
+      <label>Amount to Withdraw</label>
+      <input type="number" id="withdraw-modal-amount" placeholder="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeWithdrawModal()">Cancel</button>
+      <button class="btn-banner" style="background:var(--gold); color:#000; flex:1; padding:14px; border:none; border-radius:10px; font-weight:700; cursor:pointer;" onclick="confirmWithdrawal()">Confirm Withdraw</button>
+    </div>
+  </div>
+</div>
+
+<!-- PENDING BET MODAL -->
+<div class="modal-overlay hidden" id="pending-modal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-title">Mark Pending Results</div>
+    <div id="pending-list" style="max-height:300px; overflow-y:auto; margin-bottom:16px;"></div>
+    <button class="btn-secondary" style="width:100%;" onclick="closePendingModal()">Done</button>
+  </div>
+</div>
+
+<script>
+// ==============================
+// STATE
+// ==============================
+let state = loadState();
+let currentLegs = 2;
+let currentResult = 'pending';
+let currentFilter = 'all';
+
+function defaultState() {
+  const today = getTodayStr();
+  const weekStart = getWeekStart();
+  return {
+    startBankroll: 1000,
+    currentBankroll: 1000,
+    withdrawalBasepoint: 1000,
+    totalWithdrawn: 0,
+    bets: [],
+    withdrawals: [],
+    weeklyOpenBankroll: 1000,
+    weeklyOpenDate: weekStart,
+    settings: {
+      dailyGoal: 500,
+      dailyLossPct: 30,
+      weeklyLossPct: 50,
+      withdrawThresholdPct: 50
+    }
+  };
+}
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('rolllock_state');
+    if (s) return JSON.parse(s);
+  } catch(e) {}
+  return defaultState();
+}
+
+function saveState() {
+  localStorage.setItem('rolllock_state', JSON.stringify(state));
+}
+
+// ==============================
+// UTILS
+// ==============================
+function getTodayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getWeekStart() {
+  const d = new Date();
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  d.setDate(diff);
+  return d.toISOString().slice(0, 10);
+}
+
+function fmt$(n) {
+  if (n === undefined || n === null || isNaN(n)) return '$0';
+  const abs = Math.abs(n);
+  const str = abs.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  return (n < 0 ? '-' : '') + '$' + str;
+}
+
+function fmt$Short(n) {
+  if (n === undefined || n === null || isNaN(n)) return '$0';
+  const abs = Math.abs(n);
+  if (abs >= 1000) {
+    return (n < 0 ? '-' : '') + '$' + (abs / 1000).toFixed(1) + 'k';
+  }
+  return (n < 0 ? '-' : '') + '$' + abs.toFixed(0);
+}
+
+function americanToDecimal(odds) {
+  odds = parseFloat(odds);
+  if (isNaN(odds)) return null;
+  if (odds > 0) return (odds / 100) + 1;
+  return (100 / Math.abs(odds)) + 1;
+}
+
+function decimalToAmerican(dec) {
+  if (dec === null || dec <= 1) return null;
+  if (dec >= 2) return Math.round((dec - 1) * 100);
+  return Math.round(-100 / (dec - 1));
+}
+
+function calcParlayOdds(oddsArr) {
+  let dec = 1;
+  for (const o of oddsArr) {
+    const d = americanToDecimal(o);
+    if (!d) return null;
+    dec *= d;
+  }
+  return dec;
+}
+
+function calcPotentialWinFromOdds(decOdds, stake) {
+  if (!decOdds || !stake) return 0;
+  return (decOdds - 1) * stake;
+}
+
+function formatDate(str) {
+  if (!str) return '';
+  const [y, m, d] = str.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${months[parseInt(m)-1]} ${parseInt(d)}, ${y}`;
+}
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+// ==============================
+// WEEKLY OPEN BANKROLL CHECK
+// ==============================
+function checkWeeklyReset() {
+  const currentWeek = getWeekStart();
+  if (!state.weeklyOpenDate || state.weeklyOpenDate !== currentWeek) {
+    state.weeklyOpenDate = currentWeek;
+    state.weeklyOpenBankroll = state.currentBankroll;
+    saveState();
+  }
+}
+
+// ==============================
+// TABS
+// ==============================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['dashboard', 'logger', 'history', 'stats', 'withdraw'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'history') renderHistory();
+  if (name === 'stats') renderStats();
+  if (name === 'withdraw') renderWithdrawPage();
+  if (name === 'dashboard') renderDashboard();
+
+}
+
+// ==============================
+// LEG / RESULT SEGMENT
+// ==============================
+function setExtraLegs(val) {
+  const total = parseInt(val) || 4;
+  currentLegs = total;
+  const wrap = document.getElementById('extra-odds-wrap');
+
+  // Remove inputs beyond the new total
+  const existing = wrap.querySelectorAll('.extra-leg-input');
+  existing.forEach(el => {
+    const idx = parseInt(el.dataset.leg);
+    if (idx > total) {
+      el.style.maxHeight = '0';
+      el.style.opacity = '0';
+      el.style.marginTop = '0';
+      setTimeout(() => el.remove(), 250);
+    }
+  });
+
+  // Add missing inputs from 5..total
+  for (let i = 5; i <= total; i++) {
+    if (!document.getElementById('odds-' + i)) {
+      const div = document.createElement('div');
+      div.className = 'extra-leg-input';
+      div.dataset.leg = i;
+      div.style.maxHeight = '0';
+      div.style.opacity = '0';
+      div.style.overflow = 'hidden';
+      div.style.transition = 'max-height 0.25s ease, opacity 0.25s ease, margin-top 0.25s ease';
+      div.style.marginTop = '0';
+      div.innerHTML = `<input type="number" class="leg-odds" id="odds-${i}" placeholder="Leg ${i}: -500" oninput="calcTotalOdds()" style="margin-bottom:0;">`;
+      wrap.appendChild(div);
+      // Trigger animation on next frame
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        div.style.maxHeight = '56px';
+        div.style.opacity = '1';
+        div.style.marginTop = '8px';
+      }));
+    }
+  }
+
+  calcTotalOdds();
+}
+
+function setResult(r, el) {
+  currentResult = r;
+  el.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ==============================
+// ODDS CALCULATOR
+// ==============================
+function getAllLegOdds() {
+  const oddsArr = [];
+  for (let i = 1; i <= currentLegs; i++) {
+    const el = document.getElementById('odds-' + i);
+    if (el) oddsArr.push(el.value ? parseFloat(el.value) : null);
+  }
+  return oddsArr;
+}
+
+function calcTotalOdds() {
+  const oddsArr = getAllLegOdds();
+  if (oddsArr.length === currentLegs && oddsArr.every(v => v !== null && !isNaN(v))) {
+    const dec = calcParlayOdds(oddsArr);
+    const amer = decimalToAmerican(dec);
+    document.getElementById('total-odds-display').textContent = amer > 0 ? '+' + amer : '' + amer;
+    calcPotentialWin();
+  } else {
+    document.getElementById('total-odds-display').textContent = '—';
+    document.getElementById('potential-win').textContent = '$0.00';
+  }
+}
+
+function calcPotentialWin() {
+  const stake = parseFloat(document.getElementById('bet-stake').value) || 0;
+  const oddsArr = getAllLegOdds();
+  if (oddsArr.length === currentLegs && oddsArr.every(v => v !== null && !isNaN(v))) {
+    const dec = calcParlayOdds(oddsArr);
+    const win = calcPotentialWinFromOdds(dec, stake);
+    document.getElementById('potential-win').textContent = '$' + win.toFixed(2);
+  } else {
+    document.getElementById('potential-win').textContent = '$0.00';
+  }
+}
+
+
+// ==============================
+// SUBMIT BET
+// ==============================
+function submitBet() {
+  const date = document.getElementById('bet-date').value;
+  const game = document.getElementById('bet-game').value.trim();
+  const stake = parseFloat(document.getElementById('bet-stake').value);
+
+  if (!date) { alert('Please enter a date.'); return; }
+  if (!game) { alert('Please enter game/teams.'); return; }
+  if (!stake || stake <= 0) { alert('Please enter a valid stake.'); return; }
+
+  const rawOdds = getAllLegOdds();
+  if (rawOdds.some(v => v === null || isNaN(v))) { alert('Please enter all leg odds.'); return; }
+  const oddsArr = rawOdds;
+
+  if (stake > state.currentBankroll) {
+    if (!confirm('Stake exceeds current bankroll. Continue?')) return;
+  }
+
+  const dec = calcParlayOdds(oddsArr);
+  const amerOdds = decimalToAmerican(dec);
+  const potentialWin = calcPotentialWinFromOdds(dec, stake);
+
+  let pnl = 0;
+  if (currentResult === 'win') pnl = potentialWin;
+  if (currentResult === 'loss') pnl = -stake;
+
+  const bet = {
+    id: Date.now().toString(),
+    date,
+    game,
+    legs: currentLegs,
+    oddsArr,
+    totalOddsDecimal: dec,
+    totalOddsAmerican: amerOdds,
+    stake,
+    potentialWin,
+    result: currentResult,
+    pnl
+  };
+
+  state.bets.unshift(bet);
+
+  // Update bankroll
+  if (currentResult === 'win') {
+    state.currentBankroll = +(state.currentBankroll + pnl).toFixed(2);
+  } else if (currentResult === 'loss') {
+    state.currentBankroll = +(state.currentBankroll - stake).toFixed(2);
+  }
+  // If pending, deduct stake as "locked"
+  // (we'll reconcile when result is marked)
+
+  saveState();
+  renderDashboard();
+
+  // Reset form
+  document.getElementById('bet-date').value = getTodayStr();
+  document.getElementById('bet-game').value = '';
+  document.getElementById('bet-stake').value = '';
+  for (let i = 1; i <= 4; i++) document.getElementById('odds-' + i).value = '';
+  // Clear extra legs
+  document.getElementById('extra-odds-wrap').innerHTML = '';
+  document.getElementById('extra-legs-select').value = '0';
+  currentLegs = 4;
+  document.getElementById('total-odds-display').textContent = '—';
+  document.getElementById('potential-win').textContent = '$0.00';
+
+  // Check if pending bets exist
+  checkPendingBetsButton();
+
+  alert('Bet logged!');
+}
+
+function checkPendingBetsButton() {
+  const hasPending = state.bets.some(b => b.result === 'pending');
+  document.getElementById('btn-mark-pending').style.display = hasPending ? '' : 'none';
+}
+
+// ==============================
+// MARK PENDING RESULTS
+// ==============================
+function markPendingBets() {
+  const pending = state.bets.filter(b => b.result === 'pending');
+  if (!pending.length) { alert('No pending bets.'); return; }
+  const list = document.getElementById('pending-list');
+  list.innerHTML = pending.map(b => `
+    <div style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px;">
+      <div style="font-weight:700; margin-bottom:4px;">${b.game}</div>
+      <div style="font-size:0.78rem; color:var(--text3); margin-bottom:8px;">${formatDate(b.date)} · Stake: ${fmt$(b.stake)} · To Win: ${fmt$(b.potentialWin)}</div>
+      <div style="display:flex; gap:8px;">
+        <button onclick="resolveBet('${b.id}','win')" style="flex:1; padding:10px; background:var(--green-dim); border:1px solid var(--green); color:var(--green); border-radius:8px; font-weight:700; cursor:pointer;">Win</button>
+        <button onclick="resolveBet('${b.id}','loss')" style="flex:1; padding:10px; background:var(--red-dim); border:1px solid var(--red); color:var(--red); border-radius:8px; font-weight:700; cursor:pointer;">Loss</button>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('pending-modal').classList.remove('hidden');
+}
+
+function resolveBet(id, result) {
+  const bet = state.bets.find(b => b.id === id);
+  if (!bet || bet.result !== 'pending') return;
+  bet.result = result;
+  if (result === 'win') {
+    bet.pnl = bet.potentialWin;
+    state.currentBankroll = +(state.currentBankroll + bet.potentialWin).toFixed(2);
+  } else {
+    bet.pnl = -bet.stake;
+    state.currentBankroll = +(state.currentBankroll - bet.stake).toFixed(2);
+  }
+  saveState();
+  renderDashboard();
+  // Refresh pending list
+  const remaining = state.bets.filter(b => b.result === 'pending');
+  if (!remaining.length) {
+    closePendingModal();
+  } else {
+    markPendingBets();
+  }
+  checkPendingBetsButton();
+}
+
+function closePendingModal() {
+  document.getElementById('pending-modal').classList.add('hidden');
+}
+
+// ==============================
+// DELETE BET
+// ==============================
+function deleteBet(id) {
+  const bet = state.bets.find(b => b.id === id);
+  if (!bet) return;
+  showConfirm('Delete Bet?', `Delete bet: "${bet.game}"? This will reverse bankroll changes.`, () => {
+    // Reverse bankroll impact
+    if (bet.result === 'win') state.currentBankroll = +(state.currentBankroll - bet.pnl).toFixed(2);
+    if (bet.result === 'loss') state.currentBankroll = +(state.currentBankroll + bet.stake).toFixed(2);
+    state.bets = state.bets.filter(b => b.id !== id);
+    saveState();
+    renderDashboard();
+    renderHistory();
+    checkPendingBetsButton();
+  });
+}
+
+// ==============================
+// DASHBOARD RENDER
+// ==============================
+function renderDashboard() {
+  checkWeeklyReset();
+
+  const bankroll = state.currentBankroll;
+  const startBR = state.startBankroll;
+  const profit = +(bankroll - startBR + state.totalWithdrawn).toFixed(2);
+  const withdrawn = state.totalWithdrawn;
+  const netPnl = +(bankroll - startBR).toFixed(2);
+
+  // Bankroll
+  document.getElementById('dash-bankroll').textContent = fmt$(bankroll);
+  const change = netPnl;
+  const changeEl = document.getElementById('dash-bankroll-change');
+  changeEl.textContent = (change >= 0 ? '+' : '') + fmt$(change) + ' from start';
+  changeEl.className = 'bankroll-change ' + (change >= 0 ? 'pos' : 'neg');
+
+  // Stats
+  document.getElementById('dash-profit').textContent = fmt$(profit);
+  document.getElementById('dash-withdrawn').textContent = fmt$(withdrawn);
+  const netEl = document.getElementById('dash-net-pnl');
+  netEl.textContent = fmt$(netPnl);
+  netEl.className = 'stat-value ' + (netPnl >= 0 ? 'pos' : 'neg');
+
+  // Win rate
+  const settled = state.bets.filter(b => b.result !== 'pending');
+  const wins = settled.filter(b => b.result === 'win').length;
+  const winRate = settled.length ? Math.round(wins / settled.length * 100) : 0;
+  document.getElementById('dash-winrate').textContent = winRate + '%';
+
+  // Daily P&L
+  const today = getTodayStr();
+  const todayBets = state.bets.filter(b => b.date === today && b.result !== 'pending');
+  const todayPnl = todayBets.reduce((s, b) => s + b.pnl, 0);
+  const dailyGoal = state.settings.dailyGoal;
+  const dailyLossLimit = +(bankroll * state.settings.dailyLossPct / 100).toFixed(2);
+
+  document.getElementById('dash-today-pnl').textContent = (todayPnl >= 0 ? '+' : '') + fmt$(todayPnl);
+  document.getElementById('dash-today-bets').textContent = todayBets.length;
+  document.getElementById('dash-loss-limit').textContent = fmt$(dailyLossLimit);
+
+  // Daily goal bar
+  let dailyPct = 0;
+  if (todayPnl >= 0) {
+    dailyPct = clamp(todayPnl / dailyGoal * 100, 0, 100);
+  }
+  document.getElementById('daily-goal-bar').style.width = dailyPct + '%';
+  document.getElementById('daily-goal-pct').textContent = Math.round(dailyPct) + '%';
+  document.getElementById('daily-goal-bar').className = 'progress-bar-fill ' + (dailyPct >= 100 ? 'progress-gold' : 'progress-green');
+
+  // Loss limit banner
+  const lossBanner = document.getElementById('loss-limit-banner');
+  const todayLoss = Math.abs(Math.min(0, todayPnl));
+  const lossRatio = dailyLossLimit > 0 ? todayLoss / dailyLossLimit : 0;
+  if (lossRatio >= 1) {
+    lossBanner.style.display = 'flex';
+    document.getElementById('loss-limit-title').textContent = 'Daily Loss Limit Hit!';
+    document.getElementById('loss-limit-sub').textContent = `Lost ${fmt$(todayLoss)} today — limit is ${fmt$(dailyLossLimit)}. Stop for today.`;
+  } else if (lossRatio >= 0.75) {
+    lossBanner.style.display = 'flex';
+    document.getElementById('loss-limit-title').textContent = 'Approaching Daily Loss Limit';
+    document.getElementById('loss-limit-sub').textContent = `Lost ${fmt$(todayLoss)} of ${fmt$(dailyLossLimit)} limit (${Math.round(lossRatio*100)}%)`;
+  } else {
+    lossBanner.style.display = 'none';
+  }
+
+  // Withdrawal threshold
+  const withdrawPct = state.settings.withdrawThresholdPct;
+  const base = state.withdrawalBasepoint;
+  const target = +(base * (1 + withdrawPct / 100)).toFixed(2);
+  const growthPct = clamp((bankroll - base) / (target - base) * 100, 0, 100);
+
+  document.getElementById('withdraw-bar').style.width = growthPct + '%';
+  document.getElementById('withdraw-pct').textContent = Math.round(growthPct) + '%';
+  document.getElementById('withdraw-start').textContent = fmt$(base);
+  document.getElementById('withdraw-target').textContent = fmt$(target);
+  document.getElementById('withdraw-progress-label').textContent = `Progress to +${withdrawPct}%`;
+
+  // Withdrawal banner
+  const wBanner = document.getElementById('withdrawal-banner');
+  if (bankroll >= target) {
+    wBanner.style.display = 'flex';
+    document.getElementById('withdrawal-banner-sub').textContent =
+      `Bankroll up ${withdrawPct}%+ — lock in ${fmt$(+(((bankroll - base) / 2).toFixed(2)))} profit`;
+  } else {
+    wBanner.style.display = 'none';
+  }
+
+  // Weekly stop-loss
+  const weeklyOpen = state.weeklyOpenBankroll;
+  const weeklyLossLimit = +(weeklyOpen * state.settings.weeklyLossPct / 100).toFixed(2);
+  const weeklyLoss = Math.max(0, weeklyOpen - bankroll);
+  const weeklyLossPct = clamp(weeklyLoss / weeklyLossLimit * 100, 0, 100);
+
+  document.getElementById('weekly-open').textContent = fmt$(weeklyOpen);
+  document.getElementById('weekly-limit').textContent = fmt$(weeklyLossLimit);
+  document.getElementById('weekly-loss-bar').style.width = weeklyLossPct + '%';
+  document.getElementById('weekly-pct').textContent = Math.round(weeklyLossPct) + '%';
+  document.getElementById('weekly-loss-amount').textContent = `-${fmt$(weeklyLoss)} lost`;
+}
+
+// ==============================
+// HISTORY RENDER
+// ==============================
+function renderHistory() {
+  let bets = [...state.bets];
+  if (currentFilter !== 'all') bets = bets.filter(b => b.result === currentFilter);
+
+  const list = document.getElementById('bet-list');
+  if (!bets.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>No bets to show</p></div>`;
+    return;
+  }
+
+  list.innerHTML = bets.map(b => {
+    const oddsStr = b.oddsArr.map(o => (o > 0 ? '+' : '') + o).join(' / ');
+    const totalOdds = b.totalOddsAmerican >= 0 ? '+' + b.totalOddsAmerican : b.totalOddsAmerican;
+    const pnlStr = b.result === 'pending' ? 'Pending' : (b.pnl >= 0 ? '+' : '') + fmt$(b.pnl);
+    const pnlClass = b.result === 'pending' ? '' : (b.pnl >= 0 ? 'pos' : 'neg');
+    return `
+      <div class="bet-card ${b.result}">
+        <button class="btn-delete-bet" onclick="deleteBet('${b.id}')">✕</button>
+        <div class="bet-header">
+          <div class="bet-game">${b.game}</div>
+          <div class="bet-result ${b.result}">${b.result.toUpperCase()}</div>
+        </div>
+        <div class="bet-meta">${formatDate(b.date)} · ${b.legs}-leg parlay</div>
+        <div class="bet-numbers">
+          <div class="bet-num"><span>Legs:</span> ${oddsStr}</div>
+          <div class="bet-num"><span>Total:</span> ${totalOdds}</div>
+          <div class="bet-num"><span>Stake:</span> ${fmt$(b.stake)}</div>
+          <div class="bet-num"><span>To Win:</span> ${fmt$(b.potentialWin)}</div>
+        </div>
+        <div style="margin-top:8px;">
+          <span class="bet-pnl ${pnlClass}">${pnlStr}</span>
+          ${b.result === 'pending' ? `<button onclick="resolveBet('${b.id}','win')" style="margin-left:12px; padding:4px 10px; background:var(--green-dim); border:1px solid var(--green); color:var(--green); border-radius:6px; font-size:0.75rem; font-weight:700; cursor:pointer;">Win</button><button onclick="resolveBet('${b.id}','loss')" style="margin-left:6px; padding:4px 10px; background:var(--red-dim); border:1px solid var(--red); color:var(--red); border-radius:6px; font-size:0.75rem; font-weight:700; cursor:pointer;">Loss</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterBets(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory();
+}
+
+// ==============================
+// STATS RENDER
+// ==============================
+function renderStats() {
+  const settled = state.bets.filter(b => b.result !== 'pending');
+  const wins = settled.filter(b => b.result === 'win');
+  const losses = settled.filter(b => b.result === 'loss');
+
+  const winRate = settled.length ? (wins.length / settled.length * 100).toFixed(1) : 0;
+  const totalStaked = settled.reduce((s, b) => s + b.stake, 0);
+  const totalPnl = settled.reduce((s, b) => s + b.pnl, 0);
+  const roi = totalStaked > 0 ? (totalPnl / totalStaked * 100).toFixed(1) : 0;
+  const avgOdds = settled.length ? decimalToAmerican(settled.reduce((s, b) => s + b.totalOddsDecimal, 0) / settled.length) : null;
+
+  document.getElementById('stat-winrate').textContent = winRate + '%';
+  document.getElementById('stat-winrate').className = 'val ' + (parseFloat(winRate) >= 50 ? 'pos' : 'neg');
+  document.getElementById('stat-roi').textContent = (roi >= 0 ? '+' : '') + roi + '%';
+  document.getElementById('stat-roi').className = 'val ' + (parseFloat(roi) >= 0 ? 'pos' : 'neg');
+  document.getElementById('stat-avg-odds').textContent = avgOdds ? (avgOdds > 0 ? '+' : '') + avgOdds : '–';
+  document.getElementById('stat-total-bets').textContent = settled.length;
+
+  // Average daily
+  const dayMap = {};
+  settled.forEach(b => { dayMap[b.date] = (dayMap[b.date] || 0) + b.pnl; });
+  const days = Object.values(dayMap);
+  const avgDaily = days.length ? days.reduce((a, b) => a + b, 0) / days.length : 0;
+  document.getElementById('stat-avg-daily').textContent = (avgDaily >= 0 ? '+' : '') + fmt$(avgDaily);
+  document.getElementById('stat-avg-daily').className = 'val ' + (avgDaily >= 0 ? 'pos' : 'neg');
+
+  // Streak
+  const sorted = [...settled].sort((a, b) => new Date(b.date) - new Date(a.date));
+  let streak = 0, streakType = '';
+  for (const b of sorted) {
+    if (!streakType) { streakType = b.result; streak = 1; }
+    else if (b.result === streakType) streak++;
+    else break;
+  }
+  const streakEl = document.getElementById('stat-streak');
+  if (streak > 0 && streakType) {
+    streakEl.textContent = streak + (streakType === 'win' ? 'W' : 'L');
+    streakEl.className = 'val ' + (streakType === 'win' ? 'pos' : 'neg');
+  } else {
+    streakEl.textContent = '–';
+    streakEl.className = 'val';
+  }
+
+  // Best/worst day
+  const dayEntries = Object.entries(dayMap).sort((a, b) => b[1] - a[1]);
+  if (dayEntries.length) {
+    const best = dayEntries[0], worst = dayEntries[dayEntries.length - 1];
+    document.getElementById('stat-best-day').textContent = fmt$(best[1]);
+    document.getElementById('stat-best-day-date').textContent = formatDate(best[0]);
+    document.getElementById('stat-worst-day').textContent = fmt$(worst[1]);
+    document.getElementById('stat-worst-day-date').textContent = formatDate(worst[0]);
+  }
+
+  // Biggest win/loss
+  if (wins.length) {
+    const bigWin = wins.reduce((m, b) => b.pnl > m.pnl ? b : m);
+    document.getElementById('stat-biggest-win').textContent = fmt$(bigWin.pnl);
+    document.getElementById('stat-biggest-win-game').textContent = bigWin.game;
+  }
+  if (losses.length) {
+    const bigLoss = losses.reduce((m, b) => b.pnl < m.pnl ? b : m);
+    document.getElementById('stat-biggest-loss').textContent = fmt$(bigLoss.pnl);
+    document.getElementById('stat-biggest-loss-game').textContent = bigLoss.game;
+  }
+}
+
+// ==============================
+// WITHDRAWAL
+// ==============================
+function triggerWithdrawal() {
+  const base = state.withdrawalBasepoint;
+  const bankroll = state.currentBankroll;
+  const halfProfit = +((bankroll - base) / 2).toFixed(2);
+  document.getElementById('withdraw-modal-body').textContent =
+    `Bankroll: ${fmt$(bankroll)}\nSuggested withdrawal: ${fmt$(halfProfit)} (half your profit)\nNew bankroll base after withdrawal: ${fmt$(+(bankroll - halfProfit).toFixed(2))}`;
+  document.getElementById('withdraw-modal-amount').value = halfProfit;
+  document.getElementById('withdraw-modal').classList.remove('hidden');
+}
+
+function closeWithdrawModal() {
+  document.getElementById('withdraw-modal').classList.add('hidden');
+}
+
+function confirmWithdrawal() {
+  const amount = parseFloat(document.getElementById('withdraw-modal-amount').value);
+  if (!amount || amount <= 0) { alert('Enter a valid amount.'); return; }
+  if (amount > state.currentBankroll) { alert('Cannot withdraw more than current bankroll.'); return; }
+  processWithdrawal(amount, 'Auto-triggered threshold');
+  closeWithdrawModal();
+}
+
+function manualWithdraw() {
+  const amount = parseFloat(document.getElementById('manual-withdraw-amount').value);
+  const note = document.getElementById('manual-withdraw-note').value.trim();
+  if (!amount || amount <= 0) { alert('Enter a valid amount.'); return; }
+  if (amount > state.currentBankroll) { alert('Cannot withdraw more than current bankroll.'); return; }
+  showConfirm('Confirm Withdrawal', `Withdraw ${fmt$(amount)} from bankroll?`, () => {
+    processWithdrawal(amount, note || 'Manual withdrawal');
+    document.getElementById('manual-withdraw-amount').value = '';
+    document.getElementById('manual-withdraw-note').value = '';
+  });
+}
+
+function processWithdrawal(amount, note) {
+  const beforeBankroll = state.currentBankroll;
+  state.currentBankroll = +(beforeBankroll - amount).toFixed(2);
+  state.totalWithdrawn = +(state.totalWithdrawn + amount).toFixed(2);
+  state.withdrawalBasepoint = state.currentBankroll;
+
+  state.withdrawals.unshift({
+    id: Date.now().toString(),
+    date: getTodayStr(),
+    amount,
+    note,
+    beforeBankroll,
+    afterBankroll: state.currentBankroll
+  });
+
+  saveState();
+  renderDashboard();
+  renderWithdrawPage();
+}
+
+function renderWithdrawPage() {
+  document.getElementById('w-total-withdrawn').textContent = fmt$(state.totalWithdrawn);
+  document.getElementById('w-at-risk').textContent = fmt$(state.currentBankroll);
+
+  const log = document.getElementById('withdrawal-log');
+  if (!state.withdrawals.length) {
+    log.innerHTML = `<div class="empty-state"><div class="empty-icon">💸</div><p>No withdrawals yet</p></div>`;
+    return;
+  }
+  log.innerHTML = state.withdrawals.map(w => `
+    <div class="withdrawal-item">
+      <div class="w-amount">${fmt$(w.amount)}</div>
+      <div class="w-meta">${formatDate(w.date)} · ${w.note}</div>
+      <div class="w-meta">Before: ${fmt$(w.beforeBankroll)} → After: ${fmt$(w.afterBankroll)}</div>
+    </div>
+  `).join('');
+}
+
+// ==============================
+// SETTINGS
+// ==============================
+function showSettingsModal() {
+  document.getElementById('setting-start-bankroll').value = state.startBankroll;
+  document.getElementById('setting-daily-goal').value = state.settings.dailyGoal;
+  document.getElementById('setting-daily-loss-pct').value = state.settings.dailyLossPct;
+  document.getElementById('setting-weekly-loss-pct').value = state.settings.weeklyLossPct;
+  document.getElementById('setting-withdraw-pct').value = state.settings.withdrawThresholdPct;
+  document.getElementById('settings-modal').classList.remove('hidden');
+}
+
+function closeSettingsModal() {
+  document.getElementById('settings-modal').classList.add('hidden');
+}
+
+function saveSettings() {
+  const newStart = parseFloat(document.getElementById('setting-start-bankroll').value);
+  if (newStart > 0) {
+    if (newStart !== state.startBankroll) {
+      state.startBankroll = newStart;
+      state.withdrawalBasepoint = newStart;
+      if (!state.bets.length) state.currentBankroll = newStart;
+    }
+  }
+  state.settings.dailyGoal = parseFloat(document.getElementById('setting-daily-goal').value) || 500;
+  state.settings.dailyLossPct = parseFloat(document.getElementById('setting-daily-loss-pct').value) || 30;
+  state.settings.weeklyLossPct = parseFloat(document.getElementById('setting-weekly-loss-pct').value) || 50;
+  state.settings.withdrawThresholdPct = parseFloat(document.getElementById('setting-withdraw-pct').value) || 50;
+  saveState();
+  closeSettingsModal();
+  renderDashboard();
+}
+
+// ==============================
+// CONFIRM MODAL
+// ==============================
+function showConfirm(title, body, onConfirm) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-body').textContent = body;
+  document.getElementById('confirm-ok-btn').onclick = () => { closeConfirmModal(); onConfirm(); };
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+
+function closeConfirmModal() {
+  document.getElementById('confirm-modal').classList.add('hidden');
+}
+
+function confirmReset() {
+  closeSettingsModal();
+  showConfirm('Reset All Data?',
+    'This will permanently delete all bets, withdrawals, and reset your bankroll. This cannot be undone.',
+    () => {
+      state = defaultState();
+      saveState();
+      renderDashboard();
+      renderHistory();
+      alert('All data reset.');
+    });
+}
+
+// ==============================
+// INIT
+// ==============================
+function init() {
+  // Set default date
+  document.getElementById('bet-date').value = getTodayStr();
+  currentLegs = 4;
+
+  checkWeeklyReset();
+  renderDashboard();
+  checkPendingBetsButton();
+}
+
+init();
+</script>
+</body>
+</html>
